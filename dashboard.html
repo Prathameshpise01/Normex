@@ -525,9 +525,9 @@
     <!-- LIVE -->
     <section id="tab-live" style="display:none">
       <div class="card" style="margin-bottom:16px">
-        <h3>Phone camera <span class="new-badge">MJPEG / SNAPSHOT</span></h3>
+        <h3>Camera <span class="new-badge">WEB / IP / SNAPSHOT</span></h3>
         <form id="camera-form" class="camera-form" autocomplete="off">
-          <input id="camera-input" placeholder="192.168.1.100  or  http://IP:8080/video" spellcheck="false">
+          <input id="camera-input" placeholder="0 for webcam, or 192.168.1.100, or http://IP:8080/video" spellcheck="false">
           <button class="btn primary" id="connect-btn" type="submit">
             <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
             Connect
@@ -535,8 +535,8 @@
         </form>
         <div class="camera-error" id="intro-error"></div>
         <p class="hint">
-          Install <strong>IP Webcam</strong> (Android) or any MJPEG/JPEG app and start its server.
-          Phone and laptop must be on the same Wi-Fi. Camera: <strong id="cam-status">checking…</strong>
+          Use <code>0</code> for your default webcam, or a phone IP address for IP Webcam,
+          or a full <code>http://IP:8080/video</code> URL. Phone and laptop must be on the same Wi-Fi for network cameras.
         </p>
       </div>
 
@@ -557,8 +557,8 @@
             <div class="camera-off" id="camera-off">
               <span id="camera-off-msg">
                 No camera configured.<br>
-                Connect your phone above, or start the server with
-                <code>--camera-url http://PHONE_IP:8080/video</code>.
+                Connect your phone or webcam (<code>0</code>) above, or start the server with
+                <code>--camera-url http://PHONE_IP:8080/video</code> or <code>--camera-url 0</code>.
               </span>
             </div>
           </div>
@@ -855,6 +855,11 @@ async function refreshStatus() {
 function normalizeCameraUrl(raw) {
   let s = (raw || '').trim();
   if (!s) return '';
+  // Webcam index: "0" or just a number -> use directly as device index
+  if (/^\d+$/.test(s)) {
+    // Return the numeric index as-is; the server will handle cv2.VideoCapture(idx)
+    return s;
+  }
   if (!/^https?:\/\//i.test(s)) s = 'http://' + s;
   let u;
   try { u = new URL(s); } catch (_) { return ''; }
